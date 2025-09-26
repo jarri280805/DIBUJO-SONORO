@@ -1,53 +1,73 @@
 let drawing = [];
 let isDrawing = false;
+let synth;
+let instrumentalAudio;
 
 function setup() {
-    let canvas = createCanvas(600, 400);
+    let canvas = createCanvas(windowWidth, windowHeight);
     canvas.parent('canvas-container');
-    background(255);
+    background(0);
+    synth = new Tone.Synth().toDestination();
+    instrumentalAudio = document.getElementById('instrumental-audio');
+    document.getElementById('clear-canvas').addEventListener('click', () => {
+        drawing = [];
+        background(0);
+    });
+}
+
+function windowResized() {
+    resizeCanvas(windowWidth, windowHeight);
+    background(0);
 }
 
 function mousePressed() {
     isDrawing = true;
     drawing.push([]);
+    // Reproducir instrumental
+    if (instrumentalAudio) {
+        instrumentalAudio.play();
+    }
 }
 
 function mouseReleased() {
     isDrawing = false;
+    // Pausar instrumental
+    if (instrumentalAudio) {
+        instrumentalAudio.pause();
+        instrumentalAudio.currentTime = 0;
+    }
 }
 
 function draw() {
-    if (isDrawing && mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height) {
+    background(0);
+    if (isDrawing && drawing.length > 0 && mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height) {
         drawing[drawing.length - 1].push({ x: mouseX, y: mouseY });
     }
-    background(255);
-    stroke(0);
-    strokeWeight(2);
-    noFill();
+    // Dibujar estrellas en cada punto
     for (let path of drawing) {
-        beginShape();
         for (let pt of path) {
-            vertex(pt.x, pt.y);
+            drawStar(pt.x, pt.y, 8, 20, 5);
         }
-        endShape();
     }
 }
 
-document.getElementById('play-sound').addEventListener('click', () => {
-    if (drawing.length === 0) return;
-    // Reproducir sonido según el dibujo
-    let synth = new Tone.Synth().toDestination();
-    let now = Tone.now();
-    for (let path of drawing) {
-        for (let pt of path) {
-            // Mapear la posición Y a una nota MIDI
-            let midi = Math.floor(map(pt.y, 0, height, 72, 48)); // C5 a C3
-            let freq = Tone.Frequency(midi, "midi").toFrequency();
-            synth.triggerAttackRelease(freq, 0.1, now);
-            now += 0.12;
-        }
+// Función para dibujar una estrella en p5.js
+function drawStar(x, y, radius1, radius2, npoints) {
+    let angle = TWO_PI / npoints;
+    let halfAngle = angle / 2.0;
+    fill(255);
+    noStroke();
+    beginShape();
+    for (let a = 0; a < TWO_PI; a += angle) {
+        let sx = x + cos(a) * radius2;
+        let sy = y + sin(a) * radius2;
+        vertex(sx, sy);
+        sx = x + cos(a + halfAngle) * radius1;
+        sy = y + sin(a + halfAngle) * radius1;
+        vertex(sx, sy);
     }
-});
+    endShape(CLOSE);
+}
 
 // Utilidad de p5.js para mapear valores
 function map(value, start1, stop1, start2, stop2) {
